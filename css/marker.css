@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · css/marker.css — 마커 · 툴팁 · 정보카드(InfoWindow) · 카드 안 사진 */
-:root{--appver-marker:"v3.17.2"} /* 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음) */
+:root{--appver-marker:"v3.18.0"} /* 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음) */
 
 /* 마커 */
 
@@ -145,3 +145,21 @@
 .kk-marker.old{outline:3px solid #f97316;outline-offset:1px}
 .kk-marker.old.active-mk{outline-offset:2px}
 .old-badge{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#fff7ed;color:#c2410c;font-size:10.5px;font-weight:800}
+
+/* 상세위치 (v3.18.0, detail-loc.js) */
+.iw-detail-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 4px;font-size:12px}
+.iw-detail-lbl{color:#64748b;font-weight:700;flex:0 0 auto}
+.iw-detail-val{font-weight:700;color:#0f172a;min-width:0;word-break:keep-all}
+.iw-detail-val.empty{color:#94a3b8;font-weight:500}
+.iw-detail-warn{font-size:10px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:6px;padding:1px 5px}
+.iw-detail-edit{border:none;background:transparent;cursor:pointer;font-size:13px;padding:0 2px;line-height:1}
+.iw-detail-row.editing{flex-direction:column;align-items:stretch;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:6px}
+.iw-detail-inp{width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #94a3b8;border-radius:6px;font-size:14px;font-family:inherit;color:#0f172a;background:#fff}
+.iw-detail-sug{display:flex;flex-wrap:wrap;gap:4px}
+.iw-detail-sug button{border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;border-radius:12px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.iw-detail-warn2{font-size:11px;color:#b45309;font-weight:700}
+.iw-detail-btns{display:flex;gap:6px;justify-content:flex-end}
+.iw-detail-btns button{border:none;border-radius:6px;padding:6px 14px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.iw-detail-save{background:#2563eb;color:#fff}
+.iw-detail-save:disabled{opacity:.6}
+.iw-detail-cancel{background:#e2e8f0;color:#334155}

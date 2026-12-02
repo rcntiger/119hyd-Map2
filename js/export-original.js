@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/export-original.js — 처음 올린 엑셀과 같은 형식(칸 이름·순서)으로, 고친 내용을 채워 내려받기 */
-AppFiles.reg('js/export-original.js','v3.17.2'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/export-original.js','v3.18.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 원본 형식으로 내려받기 ══════════
    "결과 파일출력"은 앱이 정한 칸으로 나오므로, 처음 올린 대장 엑셀과 형식이 다르다.
@@ -105,6 +105,9 @@ async function runExportOriginal(headers,rows,ix){
   // 위도·경도 칸이 연결되지 않았으면 새로 만든다 (고친 위치를 담을 곳이 있어야 하므로)
   const cLat=ix.iLat!=null?ix.iLat:col('위도'), cLng=ix.iLng!=null?ix.iLng:col('경도');
   const cX=XO_COLS.map(col);
+  // 상세위치 칸 (v3.18.0): 원본에 '상세위치…' 칸이 있으면 그 자리, 없고 앱에서 상세위치를 가진 소화전이 있으면 새 칸
+  let cDetail=H.findIndex(h=>h.replace(/\s/g,'').startsWith('상세위치'));
+  if(cDetail<0&&items.some(d=>detailText(d)))cDetail=col('상세위치');
   width=H.length;
   // 번호로 앱의 소화전 찾기 (추가 업로드와 같은 비교: "금천-001595" = "금천-1595" = "001595")
   const byNum=new Map(), byRaw=new Map();
@@ -124,6 +127,7 @@ async function runExportOriginal(headers,rows,ix){
     if(d.lat&&d.lng){out[cLat]=+(+d.lat).toFixed(7);out[cLng]=+(+d.lng).toFixed(7);}
     if(ix.iAddr!=null&&(isNew||d.address))out[ix.iAddr]=d.address||'';
     if(ix.iJibun!=null&&d.extra?.['지번주소'])out[ix.iJibun]=d.extra['지번주소'];
+    if(cDetail>=0&&(isNew||detailText(d)))out[cDetail]=detailText(d); // 앱에서 고친 상세위치 (비어 있으면 원본 값 유지)
     // 팀·조: 원본 칸이 가리키는 조와 앱의 조가 다를 때만 다시 적는다 (원본 표기를 되도록 그대로 두려고)
     if(ix.iTeam!=null||ix.iGroup!=null){
       const now=String(d.group_name||'').trim();

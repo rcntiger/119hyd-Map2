@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/excel.js — 엑셀 업로드 · 컬럼 재설정 · 결과 내보내기 (공통 ExcelUtil 사용) */
-AppFiles.reg('js/excel.js','v3.17.2'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/excel.js','v3.18.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Excel 업로드 / 컬럼 재설정 (공통 ExcelUtil.createReader 사용) ══════════ */
 let excelReader=null;
@@ -451,7 +451,7 @@ async function exportExcel(){
     const rec=hydrantMap[d.id];
     return{
       '수정여부':rec?'✏️ 수정됨':'',
-      '이름':d.name,'도로명주소':d.address||'','지번주소':d.extra?.['지번주소']||'','그룹':d.group_name||'',
+      '이름':d.name,'도로명주소':d.address||'','지번주소':d.extra?.['지번주소']||'','상세위치':detailText(d),'그룹':d.group_name||'',
       '소화전종류':typeLabel[rec?.hydrant_type]||'',
       '도색상태':yesMidNo[rec?.paint]||'',
       '보온상태':insulLabel[rec?.insul]||'',

@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/map-core.js — 카카오 지도 초기화 · 툴바 표시 · 진단 · 항목 활성화/전체 보기 */
-AppFiles.reg('js/map-core.js','v3.17.2'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/map-core.js','v3.18.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Kakao Map ══════════ */
 // 지도 툴바 표시 상태를 현재 상황에 맞게 맞춘다
@@ -67,7 +67,8 @@ function setActive(idx){
   const el=document.getElementById(`item-${idx}`);
   if(el){el.classList.add('active');el.scrollIntoView({block:'nearest'});}
 }
-function closeIw(){ovlCloseChooser();ncCloseCard();flushPendingMemos(); // 저장을 기다리던 메모는 카드가 사라지기 전에 저장 (record.js)
+function closeIw(){_detailEditIdx=-1; // 고치던 상세위치는 버림 (detail-loc.js)
+  ovlCloseChooser();ncCloseCard();flushPendingMemos(); // 저장을 기다리던 메모는 카드가 사라지기 전에 저장 (record.js)
   if(iwOpen){iwOpen.setMap(null);iwOpen=null;}markActive(-1);}
 function fitAll(){
   if(!kakaoMap)return;

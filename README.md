@@ -50,7 +50,7 @@
 
 | 구분 | 사용 기술 |
 |---|---|
-| 프론트엔드 | 순수 HTML/CSS/JS — `css/` 9개 · `js/` 37개 파일 (프레임워크·번들러 없음) |
+| 프론트엔드 | 순수 HTML/CSS/JS — `css/` 9개 · `js/` 38개 파일 (프레임워크·번들러 없음) |
 | 지도 | Kakao Maps JS SDK (+ services 라이브러리: 지오코딩/장소검색) |
 | 백엔드 | Supabase (PostgreSQL + PostgREST + Storage) |
 | 사진 저장 | Cloudinary (unsigned upload preset) |
@@ -101,6 +101,7 @@ common의 기존 `config.js`(ConfigUtil)·`kakao.js`(KakaoUtil)는 이 앱에서
 │   ├── closed.js          폐전 표시 (회색 마커 · 진행률과 인쇄에서 제외 · 되돌리기)
 │   ├── old.js             노후 소화전 표시 (기준일보다 먼저 설치된 소화전 · 주황 테두리 · 노후만 보기)
 │   ├── loc-check.js       로드뷰 확인 표시 (🟢 로드뷰 확인 / ⚪ 미확인 · 미확인만 보기 · 일괄 취소)
+│   ├── detail-loc.js      상세위치: 정보카드에서 보고 고치기 · 바뀌지 않는 이름 제안 · 가게 이름 안내
 │   ├── location.js        잘못된 위치 수정 · 좌표→주소 · 좌표 재검색 · 확인 핀
 │   ├── location-master.js 위치 원장 (hydmap_locations)
 │   ├── geocode.js         주소 → 좌표 (KakaoGeo · Nominatim)
@@ -119,6 +120,7 @@ common의 기존 `config.js`(ConfigUtil)·`kakao.js`(KakaoUtil)는 이 앱에서
 ├── sql/hydmap_v317.sql        v3.17 DB 보강 (extra 서버 합치기 · 일반 사용자 권한 좁히기)
 ├── sql/hydmap_v317b.sql       v3.17.2 이력 수정 정책(관리자) · 쓰지 않는 권한 회수 · 떨어진 이력 미리보기
 ├── sql/hydmap_v317b_relink.sql  떨어진 변경 이력을 새 소화전에 다시 연결 (백업 표 포함)
+├── sql/hydmap_v318.sql        v3.18 일반 사용자도 상세위치를 고칠 수 있게 (hydmap_merge_extra 허용 키 추가)
 ├── tools/bump-version.py      버전 한 번에 바꾸기 · 배포 전 확인
 ├── manual.html / manual.md    사용설명서
 ├── CHANGELOG.md
