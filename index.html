@@ -13,7 +13,7 @@
    · 버전을 올릴 때는 손으로 고치지 말고:  python tools/bump-version.py 3.0.1
      (이 줄과 모든 파일의 버전 표시를 한 번에 바꾼다.  확인만:  python tools/bump-version.py --check)
    ═══════════════════════════════════════════════════════════════════════ */
-const APP_VERSION = 'v3.16.7';
+const APP_VERSION = 'v3.17.0';
 
 const AppFiles = {
   // 불러오는 순서 = 아래 적힌 순서. 파일을 추가하면 여기에도 적는다.
@@ -557,7 +557,8 @@ document.addEventListener('DOMContentLoaded', () => AppFiles.report());
 
 
 <!-- ━━ 스크립트 — 공통 모듈(rcntiger.github.io/common) → js/ 순서. 목록·버전은 맨 위 AppFiles에서 관리 ━━ -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- supabase-js 정확한 버전으로 고정 + 내용 검사(integrity) (v3.17.0) — 올릴 때는 버전과 sha384를 함께 바꿀 것 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script>AppFiles.writeJs();</script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/location.js — 잘못된 위치 수정 · 좌표→주소 · 좌표 재검색 · 확인 핀 */
-AppFiles.reg('js/location.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/location.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 // 좌표가 없는 개별 항목만 다시 지오코딩 시도
 // ━━ 잘못된 위치 수정 (지도를 클릭해 새 위치 지정) ━━
@@ -55,12 +55,13 @@ async function applyFixLocation(idx,latLng){
     const method=_fixMeta?.method||'지도 클릭';_fixMeta=null;
     const payload={lat,lng,loc_fixed_at:new Date().toISOString()};
     if(addr)payload.address=addr;
-    // 위치를 고쳐 저장하면 방법도 남김 — 방법에 '로드뷰'가 있을 때만 🟢 로드뷰 확인 (loc-check.js, v3.16.4)
-    payload.extra={...(d.extra||{}),...(ra.jibun?{'지번주소':ra.jibun}:{}),_loc_ok:locOkValue(method)};
     await SupabaseUtil.update('hydmap_items',payload,{id:d.id});
     d.lat=lat;d.lng=lng;d.loc_fixed_at=payload.loc_fixed_at;
     if(addr)d.address=addr;
-    if(payload.extra)d.extra=payload.extra;
+    // 위치를 고쳐 저장하면 방법도 남김 — 방법에 '로드뷰'가 있을 때만 🟢 로드뷰 확인 (loc-check.js, v3.16.4)
+    // extra는 바꿀 키만 서버에서 합침 (v3.17.0 — 폐전 표시 등 다른 사람이 바꾼 값을 지우지 않게)
+    try{await mergeItemExtra(d,{...(ra.jibun?{'지번주소':ra.jibun}:{}),_loc_ok:locOkValue(method)});}
+    catch(e){console.warn('위치 확인 표시 저장 실패',e);showToast('위치는 저장됐지만 지번주소·로드뷰 확인 표시는 저장되지 않았습니다','err');}
     logHistory(d,'위치 수정',{method,from:from.lat?from:null,to:{lat,lng,address:d.address||''}});
     saveLocationMaster(d,method);
     // 기존 오버레이/클러스터 마커 위치 이동 (재생성 없이 좌표만 갱신)

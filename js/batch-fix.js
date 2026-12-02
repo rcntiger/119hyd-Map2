@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/batch-fix.js — 일괄 위치수정 (PC 전용) */
-AppFiles.reg('js/batch-fix.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/batch-fix.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 일괄 위치수정 (PC 전용) ══════════
    현재 지도에 보이는(필터 적용된) 소화전을 끌어서 옮길 수 있는 마커로 바꾸고,
@@ -113,16 +113,18 @@ async function saveBatchFix(){
     const p=rec.marker.getPosition(),lat=p.getLat(),lng=p.getLng();
     showToast(`저장 중… ${n+1}/${ids.length}`,'');
     try{
-      const payload={lat,lng,loc_fixed_at:now};
+      const payload={lat,lng,loc_fixed_at:now};let jibun='';
       const from={lat:rec.d.lat,lng:rec.d.lng,address:rec.d.address||''};
       if(withAddr){
         const ra=await reverseGeocode2(lat,lng);
         if(ra.road||ra.jibun)payload.address=ra.road||ra.jibun;else addrFail++;
-        payload.extra={...(rec.d.extra||{}),...(ra.jibun?{'지번주소':ra.jibun}:{}),_loc_ok:locOkValue('일괄 위치수정')}; // 위치 확인도 함께 (v3.16.0)
+        jibun=ra.jibun||'';
       }
       await SupabaseUtil.update('hydmap_items',payload,{id:rec.d.id});
       const d=rec.d;
-      d.lat=lat;d.lng=lng;d.loc_fixed_at=now;if(payload.address)d.address=payload.address;if(payload.extra)d.extra=payload.extra;
+      d.lat=lat;d.lng=lng;d.loc_fixed_at=now;if(payload.address)d.address=payload.address;
+      // 지번주소·위치 표시는 바꿀 키만 서버에서 합침 (v3.17.0) — 옮겼으니 로드뷰 확인은 '일괄 위치수정'(미확인)으로
+      try{await mergeItemExtra(d,{...(jibun?{'지번주소':jibun}:{}),_loc_ok:locOkValue('일괄 위치수정')});}catch(e){console.warn('추가정보 저장 실패',e);}
       logHistory(d,'위치 수정',{method:'일괄(PC)',from,to:{lat,lng,address:d.address||''}});
       saveLocationMaster(d,'일괄(PC)');
       const o=overlays[rec.idx];

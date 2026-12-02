@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/closed.js — 폐전 표시 (지우지 않고 표시만: 회색 마커 · 진행률과 인쇄에서 제외 · 되돌리기 가능) */
-AppFiles.reg('js/closed.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/closed.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 폐전 표시 ══════════
    폐전된 소화전은 지우지 않고 표시만 한다. 지우면 과거 점검 기록·이력이 사라지고, 같은 엑셀을 다시 올리면 되살아나기 때문.
@@ -18,14 +18,10 @@ async function toggleClosed(idx){
   if(!was){
     if(!confirm(`${d.name}\n\n이 소화전을 "폐전"으로 표시할까요?\n· 마커가 회색으로 바뀌고 진행률과 인쇄에서 빠집니다\n· 점검 기록과 이력은 그대로 남고, 언제든 취소할 수 있습니다`))return;
   }else if(!confirm(`${d.name}\n\n폐전 표시를 취소하고 다시 점검 대상으로 돌릴까요?`))return;
-  const extra={...(d.extra||{})};
-  if(was){delete extra._closed_at;delete extra._closed_by;}
-  else{extra._closed_at=new Date().toISOString();extra._closed_by=getInspName()||'';}
-  const next=Object.keys(extra).length?extra:null;
-  try{
-    await SupabaseUtil.update('hydmap_items',{extra:next},{id:d.id});
+  try{ // 폐전 키만 바꿈 — 다른 사람이 그 사이 넣은 로드뷰 확인·지번주소는 그대로 (v3.17.0)
+    if(was)await mergeItemExtra(d,{},['_closed_at','_closed_by']);
+    else await mergeItemExtra(d,{_closed_at:new Date().toISOString(),_closed_by:getInspName()||''});
   }catch(e){showToast('폐전 표시 저장 실패: '+(e?.message||''),'err');return;}
-  d.extra=next;
   logHistory(d,was?'폐전 취소':'폐전 처리');
   syncClosedMarker(idx);
   hyReRender(idx);       // 정보카드를 폐전용/일반용으로 다시 그림

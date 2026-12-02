@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/loc-check.js — 로드뷰 확인 표시 (로드뷰로 보고 지도 위치를 맞췄는지) */
-AppFiles.reg('js/loc-check.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/loc-check.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 로드뷰 확인 (v3.16.0 → v3.16.4) ══════════
    소화전마다 '로드뷰로 보고 지도 위치를 맞췄는지(확인했는지)'를 남긴다.
@@ -41,15 +41,11 @@ function locOkValue(method,kind){return {at:new Date().toISOString(),by:getInspN
 // 미니맵 [✅ 로드뷰 확인] / 정보카드 [✕ 취소]
 async function setLocOk(idx,ok,method){
   const d=items[idx];if(!d)return;
-  const prev=d.extra;
-  const extra={...(d.extra||{}),_loc_ok:ok?locOkValue(method||'확인','check'):false};
-  d.extra=extra;
   try{
-    await SupabaseUtil.update('hydmap_items',{extra},{id:d.id});
+    await mergeItemExtra(d,{_loc_ok:ok?locOkValue(method||'확인','check'):false}); // 이 키만 서버에서 합침 (v3.17.0)
     logHistory(d,ok?'로드뷰 확인':'로드뷰 확인 취소',{method:ok?(method||'확인'):null});
     showToast(ok?'🟢 로드뷰 확인으로 표시했습니다':'⚪ 로드뷰 미확인으로 되돌렸습니다',ok?'ok':'');
   }catch(e){
-    d.extra=prev;
     showToast('저장 실패: '+(e?.message||''),'err');
   }
   locRefresh(idx);
@@ -65,12 +61,10 @@ async function pickBulkLocUndo(){
   if(!confirm(`선택한 ${sel.length}개 중 로드뷰 확인 ${targets.length}개를 미확인으로 되돌릴까요?\n(위치는 그대로, 이력에 남음)`))return;
   let ok=0,fail=0;
   const tasks=targets.map(d=>async()=>{
-    const prev=d.extra,extra={...(d.extra||{}),_loc_ok:false};
     try{
-      await SupabaseUtil.update('hydmap_items',{extra},{id:d.id});
-      d.extra=extra;ok++;
+      await mergeItemExtra(d,{_loc_ok:false});ok++;
       logHistory(d,'로드뷰 확인 취소',{bulk:true});
-    }catch(e){d.extra=prev;fail++;}
+    }catch(e){fail++;}
   });
   showToast(`로드뷰 확인 취소 중… 0/${targets.length}`,'');
   await _runPool(tasks,5,(n,t)=>{if(n%10===0||n===t)showToast(`로드뷰 확인 취소 중… ${n}/${t}`,'');});

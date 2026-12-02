@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/project-open.js — 계획 열기/닫기 · 계획 데이터 불러오기 */
-AppFiles.reg('js/project-open.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/project-open.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 // ━━ 프로젝트 열기 ━━
 async function openProject(proj){
@@ -78,6 +78,7 @@ async function goHome(){
     if(mapView)mapView.style.display='none';
     if(homeView)homeView.style.display='block';
     document.documentElement.classList.remove('map-open','rv-open'); // 스크롤 막기 표시 모두 해제 (안전장치)
+    _loadSeq++; // 받는 중이던 계획 데이터는 버림 (v3.17.0)
     currentProject=null;
     lockedFilterGroup='';teamFilterPrefix='';
     clearMapOverlays();
@@ -124,10 +125,14 @@ async function fetchProjectDataSeparate(id){
   ]);
   return{itemsRes,doneArr,memoArr,photosArr,hyArr};
 }
+// 불러오기 번호 (v3.17.0): 받는 동안 홈으로 나가거나 다른 계획을 열면 번호가 바뀌고, 늦게 도착한 옛 결과는 버린다
+// (예전엔 큰 계획 A 로딩 중에 작은 계획 B를 열면 제목은 B인데 목록·마커가 A로 덮일 수 있었음)
+let _loadSeq=0;
 async function loadProjectData(){
   if(!currentProject)return;
   const _t0=performance.now();let _t1=_t0,_t2=_t0;
-  const id=currentProject.id;
+  const id=currentProject.id,seq=++_loadSeq;
+  const stale=()=>seq!==_loadSeq||currentProject?.id!==id;
   try{
     let itemsRes,doneArr,memoArr,photosArr,hyArr;
     try{
@@ -136,8 +141,10 @@ async function loadProjectData(){
     }catch(joinErr){
       // FK 임베딩 실패(관계 미설정 등) 시 기존 방식으로 폴백
       console.warn('조인 쿼리 실패, 개별 쿼리로 폴백:',joinErr);
+      if(stale())return;
       ({itemsRes,doneArr,memoArr,photosArr,hyArr}=await fetchProjectDataSeparate(id));
     }
+    if(stale()){console.info('[소화전 지도] 이전 계획 데이터가 늦게 도착해 버림');return;}
     items=itemsRes;
     _t1=performance.now();
     // 그룹 색상 맵 초기화 (순서 보장을 위해 items 순서대로 등록)
@@ -175,5 +182,5 @@ async function loadProjectData(){
     console.info(`[소화전 지도 로딩] 데이터 ${Math.round(_t1-_t0)}ms · 마커 ${Math.round(_t2-_t1)}ms · 목록/필터 ${Math.round(_t3-_t2)}ms · 합계 ${Math.round(_t3-_t0)}ms (${items.length}개)`
       +(_openT0?` · 카드 클릭→완료 ${Math.round(_t3-_openT0)}ms`:'')+(_openT0?` (지도 준비 대기 ${Math.round(_mapWaitMs)}ms)`:''));
     _openT0=0;_mapWaitMs=0;
-  }catch(e){showToast('데이터 로드 실패','err');}
+  }catch(e){if(!stale())showToast('데이터 로드 실패','err');}
 }

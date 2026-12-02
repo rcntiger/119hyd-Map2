@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/hydrant-form.js — 정보카드 안의 소화전 점검 입력 · 자동 저장 */
-AppFiles.reg('js/hydrant-form.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/hydrant-form.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 소화전 점검 입력 (정보카드 내) ══════════ */
 // ━━ 정보카드 컴팩트 UX: 선택사항(도색/보온/보호틀) 항목을 접이식으로 ━━
@@ -248,8 +248,8 @@ function hySetGrade(idx,val){
 // 끝난 뒤 최신 상태로 한 번 더 저장한다 (동시 upsert로 값이 꼬이는 경쟁상태 방지).
 const AUTOSAVE_DEBOUNCE_MS=600;
 const _autoSaveTimers={};   // idx → setTimeout id
-const _saveInFlight={};     // idx → true(저장 중)
-const _saveQueued={};       // idx → true(저장 중에 또 변경됨 → 끝나고 재저장)
+const _saveInFlight={};     // '계획:소화전id' → true(저장 중)  (v3.17.0: 목록 순번 대신 소화전 id — 계획을 바꿔도 다른 소화전에 재저장되지 않게)
+const _saveQueued={};       // '계획:소화전id' → true(저장 중에 또 변경됨 → 끝나고 재저장)
 function hyMaybeAutoSave(idx){
   const d=items[idx];if(!d)return;
   const draft=hyGetDraft(idx,d);
@@ -266,7 +266,8 @@ function flushPendingAutoSaves(){
 }
 async function hySaveNow(idx,force){ // force: 기본값만 있어도 저장 (완료 버튼, v3.14.7)
   const d=items[idx];if(!d||!currentProject)return;
-  if(_saveInFlight[idx]){_saveQueued[idx]=true;return;} // 진행 중이면 예약만
+  const sk=currentProject.id+':'+d.id;
+  if(_saveInFlight[sk]){_saveQueued[sk]=true;return;} // 진행 중이면 예약만
   const draft=hyGetDraft(idx,d);
   if(!draft.hydrant_type||!(force||_hyHasAny(draft)||hydrantMap[d.id]))return; // 종류가 없거나 입력한 것이 없으면 저장하지 않음 (기기 보관분은 남음)
   const name=getInspName();
@@ -286,7 +287,7 @@ async function hySaveNow(idx,force){ // force: 기본값만 있어도 저장 (�
     insp_date:getInspDate(),
     updated_at:new Date().toISOString()
   };
-  _saveInFlight[idx]=true;
+  _saveInFlight[sk]=true;
   const prevRec=hydrantMap[d.id]?{...hydrantMap[d.id]}:null;
   try{
     let saved,signDropped=false;
@@ -305,7 +306,7 @@ async function hySaveNow(idx,force){ // force: 기본값만 있어도 저장 (�
     // 저장 중 추가 변경이 없었을 때만 draft를 비운다 (있으면 최신 draft 유지 후 재저장)
     // 단 '양호'만 고르고 등급(A~D)을 안 고른 상태는 서버에 담기지 않으므로 기기 보관분과 draft를 남긴다
     const pending=draft.resultTop==='양호'&&!draft.result;
-    if(!_saveQueued[idx]&&!pending){delete hyDraft[idx];_hyLocalDel(d);}
+    if(!_saveQueued[sk]&&!pending){delete hyDraft[idx];_hyLocalDel(d);}
     if(signDropped&&!_signColWarned){_signColWarned=true;showToast('소화전표지는 저장되지 않았습니다 — Supabase에 sign 칸을 추가하세요 (나머지는 저장됨)','err');}
     else showToast('✅ 자동 저장됨','ok');
     hyReRender(idx);
@@ -318,7 +319,11 @@ async function hySaveNow(idx,force){ // force: 기본값만 있어도 저장 (�
     showToast(needResult?'사용가부(양호/고장)를 고르면 서버에 저장됩니다 — 입력한 값은 이 기기에 보관됨':'저장 실패 — 입력한 값은 이 기기에 보관됨 ('+(e?.message||'')+')','err');
   }
   finally{
-    _saveInFlight[idx]=false;
-    if(_saveQueued[idx]){_saveQueued[idx]=false;hySaveNow(idx);} // 밀린 변경 재저장
+    _saveInFlight[sk]=false;
+    if(_saveQueued[sk]){
+      _saveQueued[sk]=false;
+      // 밀린 변경 재저장 — 같은 계획의 같은 소화전일 때만 (다른 계획을 열었으면 그 기기 보관분이 다음에 열 때 다시 저장됨)
+      if(currentProject?.id+':'+items[idx]?.id===sk)hySaveNow(idx);
+    }
   }
 }

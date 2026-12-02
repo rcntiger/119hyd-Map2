@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · css/marker.css — 마커 · 툴팁 · 정보카드(InfoWindow) · 카드 안 사진 */
-:root{--appver-marker:"v3.16.7"} /* 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음) */
+:root{--appver-marker:"v3.17.0"} /* 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음) */
 
 /* 마커 */
 
@@ -100,6 +100,7 @@
 .iw-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
 .iw-photo-thumb{aspect-ratio:1;border-radius:5px;overflow:hidden;cursor:pointer;position:relative;background:#f1f5f9}
 .iw-photo-thumb img{width:100%;height:100%;object-fit:cover}
+.iw-photo-bad{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:10px;color:#b45309;background:#fef3c7;text-align:center} /* 허용 안 된 사진 주소 (v3.17.0) */
 .iw-photo-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;opacity:0;transition:opacity .15s}
 .iw-photo-thumb:hover .iw-photo-del{opacity:1}
 .iw-photo-add{height:36px;border-radius:5px;border:1.5px dashed #e2e8f0;display:flex;flex-direction:row;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:#94a3b8;gap:5px;transition:all .15s;padding:0 10px}

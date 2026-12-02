@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/init.js — 시작 (DOMContentLoaded) · 키보드 */
-AppFiles.reg('js/init.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/init.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Init ══════════ */
 document.addEventListener('DOMContentLoaded',()=>{
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 // 키보드
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
-    if(document.getElementById('rvPanel').style.display!=='none'){closeRv();return;}
+    if(document.getElementById('rvPanel').style.display==='flex'){closeRv();return;} // 처음 값이 ''라 !=='none'이면 항상 참이던 문제 (v3.17.0)
     if(rvMode){setRvMode(false);return;}
     if(distMode){finishDist();return;}
     if(fixLocationIdx>=0){startFixLocation(fixLocationIdx);return;}

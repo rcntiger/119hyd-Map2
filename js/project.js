@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/project.js — 홈 화면: 계획 목록 · 세분계획 · 구역 담당 팀 순환 · 계획 생성/수정/삭제 */
-AppFiles.reg('js/project.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/project.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Home / Project ══════════ */
 // 만료 배지 HTML 생성 (공통)
@@ -202,7 +202,7 @@ function renderProjects(list){
         <button onclick="event.stopPropagation();moveProject('${p.id}',-1)" title="위로" ${i===0?'disabled':''}>▲</button>
         <button onclick="event.stopPropagation();moveProject('${p.id}',1)" title="아래로" ${i===list.length-1?'disabled':''}>▼</button>
       </div>
-      <button class="project-card-del" onclick="event.stopPropagation();deleteProject('${p.id}','${esc(p.name)}')" title="삭제">✕</button>
+      <button class="project-card-del" onclick="event.stopPropagation();deleteProject('${esc(p.id)}')" title="삭제">✕</button>
       <button class="project-card-edit" onclick="event.stopPropagation();showEditModal('${p.id}')" title="수정">✏️</button>
       <div class="project-card-name">📋 ${esc(p.name)}</div>
       <div class="project-card-desc">${esc(p.description||'')}</div>
@@ -242,7 +242,7 @@ function _subPlanCard(sp,isTeam,childCount){
   sc.dataset.id=sp.id;
   const open=_treeIsOpen(sp.id,true);
   sc.innerHTML=`
-    <button class="project-card-del" onclick="event.stopPropagation();deleteProject('${sp.id}','${esc(sp.name)}')" title="삭제">✕</button>
+    <button class="project-card-del" onclick="event.stopPropagation();deleteProject('${esc(sp.id)}')" title="삭제">✕</button>
     <div class="project-card-name">${isTeam?'🏢':'👥'} ${esc(sp.name)}${isTeam?` <span style="font-size:12px;font-weight:700;color:${sp.assigned_team?'var(--lo)':'var(--mt)'}">· 담당 ${esc(sp.assigned_team||'미지정')}</span>`:''}${isTeam?`<button class="subplan-btn" style="margin:0 0 0 6px;padding:1px 7px" onclick="event.stopPropagation();setAreaTeam('${sp.id}')" title="이 구역의 담당 팀 지정">변경</button>`:''}</div>
     <div class="project-card-meta">${cardMetaHtml(sp)}</div>
     ${isTeam&&childCount?`<button class="tree-expand-btn" id="tt-${sp.id}" data-count="${childCount}" data-kind="team" onclick="event.stopPropagation();toggleTree('${sp.id}',true)">${open?'▲ 조 목록 접기':`▼ ${childCount}개 조 펼치기`}</button>`:''}`;
@@ -348,6 +348,8 @@ async function createProject(){
 }
 async function deleteProject(id,name){
   if(!requireAdmin())return;
+  // 이름은 onclick 글자에 넣지 않고 여기서 찾는다 (v3.17.0) — 이름에 '가 있으면 버튼이 깨지거나 코드가 실행되던 문제
+  if(name===undefined){const f=(subPlanList||[]).find(x=>String(x.id)===String(id))||(projectList||[]).find(x=>String(x.id)===String(id));name=f?.name||'';}
   // 세분계획(팀·조 카드)은 데이터 없이 부모 계획을 걸러 보는 카드라 카드만 지운다 (v3.10.1 — 예전엔 '모든 점검 데이터가 삭제된다'고 잘못 안내)
   const sp=subPlanList.find(x=>String(x.id)===String(id));
   if(sp){

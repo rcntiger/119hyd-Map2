@@ -1,10 +1,16 @@
 /* 119hyd-Map2 · js/core.js — 기본 도구 (esc · DOM 캐시 · safeStorage · 토스트 · 모달 · sbClient) */
-AppFiles.reg('js/core.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/core.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Utils & DOM Cache ══════════ */
 // 따옴표도 바꾼다 — value="…"·title="…" 같은 속성 안에 넣을 때 글자에 "가 있으면 속성이 끊겼다 (v3.10.1)
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 const sleep=Utils.sleep;
+// 사진 주소 검사 (v3.17.0): 우리 Cloudinary에서 받은 https 주소만 허용 — 그 밖(javascript:, 따옴표 넣은 값 등)은 빈 값
+// 사진 기록은 로그인 없이 쓸 수 있으므로, 화면에 넣기 전에 반드시 이 함수를 거친다.
+function safePhotoUrl(u){
+  const s=String(u??'').trim();
+  return /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-./%~]+$/.test(s)?s:'';
+}
 // 오늘(또는 d) 날짜를 이 기기 시간대 기준 'YYYY-MM-DD'로 (v3.10.1)
 // ⚠ new Date().toISOString().slice(0,10)은 세계표준시(UTC) 날짜라, 한국에서는 오전 9시 전에 '어제'가 된다.
 //   그래서 아침 점검의 점검일자·완료일이 하루 전으로 저장되던 문제.
@@ -60,3 +66,32 @@ function showModal(id){$(id).classList.add('open');}
 function hideModal(id){$(id).classList.remove('open');}
 // Supabase는 공통 모듈 SupabaseUtil 사용 (init은 DOMContentLoaded에서)
 const sbClient=()=>SupabaseUtil.getClient();
+
+/* ── 소화전 추가정보(extra) 고치기 (v3.17.0) ──
+   폐전 표시·로드뷰 확인·지번주소가 모두 extra 한 칸에 있어, 예전엔 계획을 열 때 받아 둔 옛 extra에 자기 값만 더해
+   통째로 저장했다 → 그 사이 다른 사람이 바꾼 값(예: 관리자의 폐전 표시)이 지워졌다.
+   이제는 바꿀 키만 보낸다(set: 넣을 값, unset: 지울 키).
+     1) DB 함수 hydmap_merge_extra가 있으면 서버에서 합침 (hydmap_v317.sql — 동시에 저장해도 안 지워짐)
+     2) 없으면 저장 직전에 서버의 최신 extra를 다시 받아 합쳐서 저장 (틈이 0.1초 수준으로 줄어듦)
+   성공하면 d.extra를 서버 결과로 바꾸고 그 값을 돌려준다. */
+let _mergeRpcOk=null; // null: 아직 모름, true: 함수 있음, false: 없음(옛 방식)
+async function mergeItemExtra(d,set,unset){
+  set=set||{};unset=unset||[];
+  const c=sbClient();
+  if(_mergeRpcOk!==false){
+    const {data,error}=await c.rpc('hydmap_merge_extra',{p_item_id:d.id,p_set:set,p_unset:unset});
+    if(!error){_mergeRpcOk=true;d.extra=(data&&typeof data==='object'&&Object.keys(data).length)?data:null;return d.extra;}
+    const missing=error.code==='PGRST202'||error.code==='42883'||/Could not find the function/i.test(error.message||'');
+    if(!missing)throw error;
+    _mergeRpcOk=false;
+  }
+  const {data:row,error:e1}=await c.from('hydmap_items').select('extra').eq('id',d.id).maybeSingle();
+  if(e1)throw e1;
+  const ex={...((row&&row.extra)||{})};
+  unset.forEach(k=>{delete ex[k];});
+  Object.assign(ex,set);
+  const next=Object.keys(ex).length?ex:null;
+  await SupabaseUtil.update('hydmap_items',{extra:next},{id:d.id});
+  d.extra=next;
+  return next;
+}

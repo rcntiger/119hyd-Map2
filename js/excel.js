@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/excel.js — 엑셀 업로드 · 컬럼 재설정 · 결과 내보내기 (공통 ExcelUtil 사용) */
-AppFiles.reg('js/excel.js','v3.16.7'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/excel.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Excel 업로드 / 컬럼 재설정 (공통 ExcelUtil.createReader 사용) ══════════ */
 let excelReader=null;
@@ -403,8 +403,7 @@ async function _runReset(parsed){
       if(histIds.has(o.id))tasks.push(move('hydmap_history',o,n));
       // 폐전 표시: 새 엑셀에 '폐전' 칸이 없어 표시가 빠졌으면 옮김
       if(isClosed(o)&&!(n.extra&&n.extra._closed_at)){
-        const extra={...(n.extra||{}),_closed_at:o.extra._closed_at,_closed_by:o.extra._closed_by||''};
-        tasks.push(async()=>{await SupabaseUtil.update('hydmap_items',{extra},{id:n.id});});
+        tasks.push(async()=>{await mergeItemExtra(n,{_closed_at:o.extra._closed_at,_closed_by:o.extra._closed_by||''});}); // 폐전 키만 (v3.17.0)
         cnt.closed++;
       }
     });
