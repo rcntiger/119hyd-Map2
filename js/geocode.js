@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/geocode.js — 주소 → 좌표 (KakaoGeo · Nominatim) */
-AppFiles.reg('js/geocode.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/geocode.js','v3.17.1'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 // 주소에 시/도/구 등 지역명이 포함되어 있는지 확인
 function addrHasRegion(addr){
@@ -22,7 +22,15 @@ async function kakaoKeywordSearch(q){
   return r[0]?{lat:r[0].lat,lng:r[0].lng}:null;
 }
 // 카카오가 다 실패했을 때 최종 폴백 (OpenStreetMap 지오코딩, 무료/무인증)
+// Nominatim 이용 정책: 초당 1회 이하 (v3.17.1) — 좌표 찾기는 5개씩 동시에 돌기 때문에, 여기서 차례를 세워 1.1초 간격으로 보낸다
+let _nomiChain=Promise.resolve(),_nomiLast=0;
+function _nomiSlot(){
+  const p=_nomiChain.then(async()=>{const wait=_nomiLast+1100-Date.now();if(wait>0)await sleep(wait);_nomiLast=Date.now();});
+  _nomiChain=p.catch(()=>{});
+  return p;
+}
 async function nominatimSearch(q){
+  await _nomiSlot();
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&countrycodes=kr&limit=1&accept-language=ko`,{headers:{'Accept-Language':'ko'}});
     if(r.ok){const arr=await r.json();if(arr?.[0])return{lat:+arr[0].lat,lng:+arr[0].lon};}

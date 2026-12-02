@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/core.js — 기본 도구 (esc · DOM 캐시 · safeStorage · 토스트 · 모달 · sbClient) */
-AppFiles.reg('js/core.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/core.js','v3.17.1'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Utils & DOM Cache ══════════ */
 // 따옴표도 바꾼다 — value="…"·title="…" 같은 속성 안에 넣을 때 글자에 "가 있으면 속성이 끊겼다 (v3.10.1)
@@ -79,7 +79,7 @@ async function mergeItemExtra(d,set,unset){
   set=set||{};unset=unset||[];
   const c=sbClient();
   if(_mergeRpcOk!==false){
-    const {data,error}=await c.rpc('hydmap_merge_extra',{p_item_id:d.id,p_set:set,p_unset:unset});
+    const {data,error}=await c.rpc('hydmap_merge_extra',{p_item_id:String(d.id),p_set:set,p_unset:unset});
     if(!error){_mergeRpcOk=true;d.extra=(data&&typeof data==='object'&&Object.keys(data).length)?data:null;return d.extra;}
     const missing=error.code==='PGRST202'||error.code==='42883'||/Could not find the function/i.test(error.message||'');
     if(!missing)throw error;

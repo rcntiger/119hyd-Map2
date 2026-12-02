@@ -326,7 +326,7 @@ update auth.users set email_confirmed_at = now() where email = '관리자이메�
 - 버전 규칙: 주.부.수 — 주(DB 변경 필요), 부(기능 추가), 수(버그 수정).
 - 버전은 index.html 맨 위 APP_VERSION 한 곳에서 관리합니다. 배포할 때는 `python tools/bump-version.py 새버전`으로 올리고(css/·js/ 모든 파일의 버전 표시가 함께 바뀜) CHANGELOG.md를 고칩니다. 주 버전이 오르면 CHANGELOG에 적힌 SQL을 먼저 실행합니다. (v3.0.0은 파일만 나눈 것이라 SQL 없음)
 - 올리기 전에 `python tools/bump-version.py --check`로 확인하고, index.html·css/·js/를 항상 함께 올립니다. 일부만 올라가거나 옛 파일이 섞이면 화면 맨 위에 빨간 경고 띠가 뜹니다.
-- 저장소 파일: index.html, css/, js/, tools/bump-version.py, manual.html, manual.md, README.md, CHANGELOG.md, SQL 파일(hydmap_history.sql, hydmap_admin_rls.sql, hydmap_jibun_backfill.sql).
+- 저장소 파일: index.html, css/, js/, tools/bump-version.py, manual.html, manual.md, README.md, CHANGELOG.md, SQL 파일(hydmap_history.sql, hydmap_admin_rls.sql, hydmap_jibun_backfill.sql, sql/hydmap_v317.sql).
 
 ### 로딩 속도 확인
 

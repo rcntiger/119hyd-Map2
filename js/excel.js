@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/excel.js — 엑셀 업로드 · 컬럼 재설정 · 결과 내보내기 (공통 ExcelUtil 사용) */
-AppFiles.reg('js/excel.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/excel.js','v3.17.1'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ Excel 업로드 / 컬럼 재설정 (공통 ExcelUtil.createReader 사용) ══════════ */
 let excelReader=null;
@@ -264,8 +264,7 @@ async function _runUpload(parsed){
   // 원본 파일 Storage에 저장
   if(_excelOrigFile&&currentProject){
     try{
-      const path=`${pid}/original.${_excelOrigFile.name.split('.').pop()||'xlsx'}`;
-      await SupabaseUtil.uploadFile('hydmap-files',path,_excelOrigFile);
+      await saveOriginalFile(pid,_excelOrigFile); // export-original.js (옛 확장자 파일 정리까지)
     }catch(e){
       console.error('원본 파일 저장 실패:',e);
       origSaveErr=e?.message||'알 수 없는 오류';
@@ -350,16 +349,19 @@ async function _deleteByIds(table,col,ids,extraEq){
 async function _runReset(parsed){
   const pid=currentProject.id;
   const keep=_resetOpts;
-  const olds=items.slice(); // 지금 불러온 기존 소화전 (1000개 넘어도 전부 — sbSelectAll)
+  let olds=items.slice(); // 지금 불러온 기존 소화전 (아래에서 서버 최신으로 다시 받음)
+  let phase='prep'; // 어디까지 진행했는지 — 오류 안내용 (v3.17.1)
   try{
+    // 기존 소화전을 서버에서 다시 받음 (v3.17.1) — 계획을 연 뒤 다른 사람이 넣은 폐전 표시 등도 반영
+    try{olds=await sbSelectAll('hydmap_items',{eq:{inspection_id:pid}});}catch(e){console.warn('기존 소화전 다시 받기 실패 — 화면의 목록으로 진행',e);}
     // 새로 선택한 원본 파일을 Storage에 백업 (실패해도 재설정 자체는 계속 진행)
     if(_excelOrigFile){
       try{
-        const path=`${pid}/original.${_excelOrigFile.name.split('.').pop()||'xlsx'}`;
-        await SupabaseUtil.uploadFile('hydmap-files',path,_excelOrigFile);
+        await saveOriginalFile(pid,_excelOrigFile); // export-original.js
       }catch(e){console.warn('원본 파일 백업 저장 실패 (재설정은 계속 진행됨)',e);}
     }
     // ① 새 소화전 넣기
+    phase='insert';
     const news=[];
     const ok=await _insertParsedItems(parsed,pid,'재설정',news);
     if(ok<parsed.length||news.length<ok){
@@ -384,10 +386,19 @@ async function _runReset(parsed){
       if(j<0)return;
       pairs.push([cand[j],n]);cand.splice(j,1);
     });
+    phase='move';
     // 변경 이력이 있는 기존 소화전 (이력은 항상 이어받음)
     let histIds=new Set();
     try{histIds=new Set((await sbSelectAll('hydmap_history',{eq:{inspection_id:pid},columns:'item_id'})).map(h=>h.item_id));}
     catch(e){console.warn('이력 조회 실패 — 이력은 옮기지 않음',e);}
+    // 기록이 있는 기존 소화전을 서버에서 다시 확인 (v3.17.1) — 예전엔 계획을 연 시점의 화면 기록만 보고 옮겨,
+    // 그 사이 현장에서 새로 넣은 완료·메모가 옮겨지지 않고 ③에서 지워졌다
+    const has={};
+    for(const [k,t] of [['rec','hydmap_records'],['done','hydmap_done'],['memo','hydmap_memo'],['photos','hydmap_photos']]){
+      if(!keep[k]){has[k]=new Set();continue;}
+      // hydmap_done·hydmap_memo는 id 칸이 없어 item_id로 순서 고정 (sbSelectAll 기본은 id)
+      has[k]=new Set((await sbSelectAll(t,{eq:{inspection_id:pid},columns:'item_id',key:(k==='done'||k==='memo')?'item_id':'id'})).map(r=>r.item_id)); // 실패하면 아래 catch로 (지우기 전에 멈춤)
+    }
     const c=SupabaseUtil.getClient();
     const move=(table,o,n)=>async()=>{
       const {error}=await c.from(table).update({item_id:n.id}).eq('item_id',o.id).eq('inspection_id',pid);
@@ -396,10 +407,10 @@ async function _runReset(parsed){
     const tasks=[];
     let cnt={rec:0,done:0,memo:0,photos:0,closed:0};
     pairs.forEach(([o,n])=>{
-      if(keep.rec&&hydrantMap[o.id]){tasks.push(move('hydmap_records',o,n));cnt.rec++;}
-      if(keep.done&&doneMap[o.id]){tasks.push(move('hydmap_done',o,n));cnt.done++;}
-      if(keep.memo&&memoMap[o.id]){tasks.push(move('hydmap_memo',o,n));cnt.memo++;}
-      if(keep.photos&&photoMap[o.id]?.length){tasks.push(move('hydmap_photos',o,n));cnt.photos++;}
+      if(has.rec.has(o.id)){tasks.push(move('hydmap_records',o,n));cnt.rec++;}
+      if(has.done.has(o.id)){tasks.push(move('hydmap_done',o,n));cnt.done++;}
+      if(has.memo.has(o.id)){tasks.push(move('hydmap_memo',o,n));cnt.memo++;}
+      if(has.photos.has(o.id)){tasks.push(move('hydmap_photos',o,n));cnt.photos++;}
       if(histIds.has(o.id))tasks.push(move('hydmap_history',o,n));
       // 폐전 표시: 새 엑셀에 '폐전' 칸이 없어 표시가 빠졌으면 옮김
       if(isClosed(o)&&!(n.extra&&n.extra._closed_at)){
@@ -410,6 +421,7 @@ async function _runReset(parsed){
     upProg('재설정: 기록 이어받는 중',0,tasks.length);
     await _runPool(tasks,6,(d,t)=>{if(d%5===0||d===t)upProg('재설정: 기록 이어받는 중',d,t);});
     // ③ 남은 기록과 기존 소화전 지우기
+    phase='cleanup';
     const oldIds=olds.map(o=>o.id);
     upProg('재설정: 남은 기록 정리 중',0,0);
     for(const t of ['hydmap_records','hydmap_done','hydmap_memo','hydmap_photos'])await _deleteByIds(t,'item_id',oldIds,{inspection_id:pid});
@@ -421,7 +433,9 @@ async function _runReset(parsed){
     await loadProjectData();
   }catch(e){
     console.error('재설정 오류',e);
-    showToast('재설정 중 오류: '+e.message+' — 화면을 다시 불러옵니다. 결과를 확인해 주세요','err');
+    // 새 소화전을 넣은 뒤(② 이어받기·③ 정리) 멈췄으면 새것과 기존 것이 함께 남아 있을 수 있음 (v3.17.1)
+    const dupNote=(phase==='move'||phase==='cleanup')?' — 새 소화전과 기존 소화전이 함께 남아 있을 수 있습니다. 재설정을 바로 다시 하지 말고 목록 개수를 먼저 확인하세요':'';
+    showToast('재설정 중 오류: '+e.message+dupNote+' — 화면을 다시 불러옵니다','err');
     await loadProjectData();
   }
 }

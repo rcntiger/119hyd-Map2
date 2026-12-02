@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/export-original.js — 처음 올린 엑셀과 같은 형식(칸 이름·순서)으로, 고친 내용을 채워 내려받기 */
-AppFiles.reg('js/export-original.js','v3.17.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/export-original.js','v3.17.1'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 원본 형식으로 내려받기 ══════════
    "결과 파일출력"은 앱이 정한 칸으로 나오므로, 처음 올린 대장 엑셀과 형식이 다르다.
@@ -15,12 +15,27 @@ AppFiles.reg('js/export-original.js','v3.17.0'); // 파일 버전 표시 (tools/
 // 덧붙이는 칸 (원본에 같은 이름의 칸이 이미 있으면 그 칸에 덮어쓴다 — 받은 파일을 다시 올렸다가 또 받는 경우)
 const XO_COLS=['폐전','위치수정일','점검_종류','점검_결과','점검_도색','점검_보온','점검_보호틀','점검_노면표시','점검_소화전표지','점검_고장·이상내용','점검_점검자','점검_점검일','점검_완료','점검_완료일','점검_메모','점검_사진수'];
 
+// 원본 파일 보관 (v3.17.1): 올린 뒤 확장자가 다른 옛 original.* 을 지움 — xlsx를 csv로 다시 올리면 옛 xlsx가 남아
+// 재설정·원본 형식 내려받기가 옛 파일 기준이 될 수 있던 문제
+async function saveOriginalFile(pid,file){
+  const name=`original.${(file.name.split('.').pop()||'xlsx').toLowerCase()}`;
+  await SupabaseUtil.uploadFile('hydmap-files',`${pid}/${name}`,file);
+  try{
+    const store=sbClient().storage.from('hydmap-files');
+    const {data:files}=await store.list(String(pid),{limit:50});
+    const olds=(files||[]).filter(f=>f.name&&f.name.startsWith('original.')&&f.name!==name).map(f=>`${pid}/${f.name}`);
+    if(olds.length){const {error}=await store.remove(olds);if(error)console.warn('옛 원본 파일 지우기 실패',error);}
+  }catch(e){console.warn('옛 원본 파일 정리 실패',e);}
+}
 // 보관해 둔 원본 엑셀 파일 가져오기 (데이터 재설정과 같이 씀)
 async function fetchOriginalFile(){
   const store=sbClient().storage;
   const {data:files,error:listErr}=await store.from('hydmap-files').list(String(currentProject.id),{limit:10});
   if(listErr)throw new Error('목록 조회 오류: '+listErr.message);
-  const orig=Array.isArray(files)?files.find(f=>f.name&&f.name.startsWith('original.')):null;
+  // original.*이 여러 개면(예전에 다른 확장자로 다시 올린 경우) 가장 최근 것 (v3.17.1)
+  const origs=(Array.isArray(files)?files:[]).filter(f=>f.name&&f.name.startsWith('original.'));
+  origs.sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')));
+  const orig=origs[0]||null;
   if(!orig){
     console.warn('hydmap-files 목록:',files);
     throw new Error(`원본 파일을 찾지 못했습니다 (해당 폴더에 파일 ${files?.length||0}개 있음)`);

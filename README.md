@@ -50,7 +50,7 @@
 
 | 구분 | 사용 기술 |
 |---|---|
-| 프론트엔드 | 순수 HTML/CSS/JS — `css/` 9개 · `js/` 34개 파일 (프레임워크·번들러 없음) |
+| 프론트엔드 | 순수 HTML/CSS/JS — `css/` 9개 · `js/` 37개 파일 (프레임워크·번들러 없음) |
 | 지도 | Kakao Maps JS SDK (+ services 라이브러리: 지오코딩/장소검색) |
 | 백엔드 | Supabase (PostgreSQL + PostgREST + Storage) |
 | 사진 저장 | Cloudinary (unsigned upload preset) |
@@ -79,40 +79,44 @@ common의 기존 `config.js`(ConfigUtil)·`kakao.js`(KakaoUtil)는 이 앱에서
 │   ├── hydrant-form.css    정보카드 안의 소화전 점검 입력
 │   └── overlay.css         화면 위에 뜨는 것: 사진 뷰어 · 진단 패널 · 진행 막대 · 사진 바텀시트 (+ 로드뷰 버튼)
 ├── js/                        아래 순서대로 불러옴 (공통 모듈 다음)
-│   ├── config.js           상수 — 키·주소는 common/keys.js(APP_KEYS)에서 읽음
-│   ├── state.js            전역 상태 변수 · hyState 통합 저장소
-│   ├── core.js             기본 도구 (esc · DOM 캐시 · safeStorage · 토스트 · 모달 · sbClient)
-│   ├── auth.js             관리자 로그인 · 점검자/점검일자
-│   ├── project.js          홈 화면: 계획 목록 · 세분계획 · 구역 담당 팀 순환 · 계획 생성/수정/삭제
-│   ├── project-open.js     계획 열기/닫기 · 계획 데이터 불러오기
-│   ├── filter.js           그룹 필터 · 정렬 · 축소 시 마커 숨김 · 필터 적용 · 통계
-│   ├── pick.js             개별 선택 후 지도에 표시 · 조 재배정
-│   ├── map-core.js         카카오 지도 초기화 · 툴바 표시 · 진단 · 항목 활성화/전체 보기
-│   ├── marker.js           그룹 색상 · 마커 · 정보카드(팝업) 그리기
-│   ├── hydrant-form.js     정보카드 안의 소화전 점검 입력 · 자동 저장
-│   ├── photo.js            사진: 썸네일 · 압축 · Cloudinary 업로드 · 뷰어 · 바텀시트
-│   ├── history.js          변경 이력 (hydmap_history)
-│   ├── record.js           완료 토글 · 점검일 · 메모
-│   ├── list.js             목록 그리기
-│   ├── nocoord.js          좌표 없는 소화전: 위치 지정 · 지도 없이 정보카드 · 모아 보기 버튼
-│   ├── overlap.js          같은 자리에 겹친 소화전: 묶음 계산 · 개수 배지 · 눌러서 고르기
-│   ├── closed.js           폐전 표시 (회색 마커 · 진행률과 인쇄에서 제외 · 되돌리기)
-│   ├── location.js         잘못된 위치 수정 · 좌표→주소 · 좌표 재검색 · 확인 핀
-│   ├── location-master.js  위치 원장 (hydmap_locations)
-│   ├── geocode.js          주소 → 좌표 (KakaoGeo · Nominatim)
-│   ├── excel.js            엑셀 업로드 · 컬럼 재설정 · 결과 내보내기 (공통 ExcelUtil 사용)
-│   ├── export-original.js  원본 형식으로 내려받기 (올린 엑셀 칸 그대로 + 폐전·점검 결과)
-│   ├── label-layout.js     이름표 겹침 피하기 (부딪히면 빈 자리로 옮김)
-│   ├── search.js           지도 검색
-│   ├── gps.js              현위치 · 정밀 GPS 보정
-│   ├── batch-fix.js        일괄 위치수정 (PC 전용)
-│   ├── map-tools.js        지도 도구: 확대/축소 · 툴팁 · 이름표 · 위성 · 거리재기
-│   ├── print.js            인쇄: 범위 선택 · 점검 목록표
-│   ├── print-map.js        지도 인쇄 · 여러 장 나누기 · 미리보기 조작
-│   ├── print-area.js       인쇄 영역 지정 (지도에서 드래그, PC 전용)
-│   ├── roadview.js         로드뷰
-│   ├── mobile.js           모바일 지도/목록 전환
-│   └── init.js             시작 (DOMContentLoaded) · 키보드
+│   ├── config.js          상수 — 키·주소는 common/keys.js(APP_KEYS)에서 읽음
+│   ├── state.js           전역 상태 변수 · hyState 통합 저장소
+│   ├── core.js            기본 도구 (esc · DOM 캐시 · safeStorage · 토스트 · 모달 · sbClient) · 사진 주소 검사 · extra 키 단위 저장(mergeItemExtra)
+│   ├── auth.js            관리자 로그인 · 점검자/점검일자
+│   ├── project.js         홈 화면: 계획 목록 · 세분계획 · 구역 담당 팀 순환 · 계획 생성/수정/삭제
+│   ├── project-open.js    계획 열기/닫기 · 계획 데이터 불러오기
+│   ├── filter.js          그룹 필터 · 정렬 · 축소 시 마커 숨김 · 필터 적용 · 통계
+│   ├── pick.js            개별 선택 후 지도에 표시 · 조 재배정
+│   ├── map-core.js        카카오 지도 초기화 · 툴바 표시 · 진단 · 항목 활성화/전체 보기
+│   ├── cluster.js         가벼운 묶음 표시(클러스터) — 카카오 MarkerClusterer 대체
+│   ├── marker.js          그룹 색상 · 마커 · 정보카드(팝업) 그리기
+│   ├── hydrant-form.js    정보카드 안의 소화전 점검 입력 · 자동 저장
+│   ├── photo.js           사진: 썸네일 · 압축 · Cloudinary 업로드 · 뷰어 · 바텀시트
+│   ├── history.js         변경 이력 (hydmap_history)
+│   ├── record.js          완료 토글 · 점검일 · 메모
+│   ├── list.js            목록 그리기
+│   ├── nocoord.js         좌표 없는 소화전: 위치 지정 · 지도 없이 정보카드 · 모아 보기 버튼
+│   ├── overlap.js         같은 자리에 겹친 소화전: 묶음 계산 · 개수 배지 · 눌러서 고르기
+│   ├── label-layout.js    이름표 겹침 피하기 (부딪히면 빈 자리로 옮김)
+│   ├── closed.js          폐전 표시 (회색 마커 · 진행률과 인쇄에서 제외 · 되돌리기)
+│   ├── old.js             노후 소화전 표시 (기준일보다 먼저 설치된 소화전 · 주황 테두리 · 노후만 보기)
+│   ├── loc-check.js       로드뷰 확인 표시 (🟢 로드뷰 확인 / ⚪ 미확인 · 미확인만 보기 · 일괄 취소)
+│   ├── location.js        잘못된 위치 수정 · 좌표→주소 · 좌표 재검색 · 확인 핀
+│   ├── location-master.js 위치 원장 (hydmap_locations)
+│   ├── geocode.js         주소 → 좌표 (KakaoGeo · Nominatim)
+│   ├── excel.js           엑셀 업로드 · 컬럼 재설정 · 결과 내보내기 (공통 ExcelUtil 사용)
+│   ├── export-original.js 원본 형식으로 내려받기 (올린 엑셀 칸 그대로 + 폐전·점검 결과)
+│   ├── search.js          지도 검색
+│   ├── gps.js             현위치 · 정밀 GPS 보정
+│   ├── batch-fix.js       일괄 위치수정 (PC 전용)
+│   ├── map-tools.js       지도 도구: 확대/축소 · 툴팁 · 이름표 · 위성 · 거리재기
+│   ├── print.js           인쇄: 범위 선택 · 점검 목록표
+│   ├── print-map.js       지도 인쇄 · 여러 장 나누기 · 미리보기 조작
+│   ├── print-area.js      인쇄 영역 지정 (지도에서 드래그, PC 전용)
+│   ├── roadview.js        로드뷰
+│   ├── mobile.js          모바일 지도/목록 전환
+│   └── init.js            시작 (DOMContentLoaded) · 키보드
+├── sql/hydmap_v317.sql        v3.17 DB 보강 (extra 서버 합치기 · 일반 사용자 권한 좁히기)
 ├── tools/bump-version.py      버전 한 번에 바꾸기 · 배포 전 확인
 ├── manual.html / manual.md    사용설명서
 ├── CHANGELOG.md
