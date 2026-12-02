@@ -122,6 +122,7 @@ common의 기존 `config.js`(ConfigUtil)·`kakao.js`(KakaoUtil)는 이 앱에서
 ├── sql/hydmap_v317b_relink.sql  떨어진 변경 이력을 새 소화전에 다시 연결 (백업 표 포함)
 ├── sql/hydmap_v318.sql        v3.18 일반 사용자도 상세위치를 고칠 수 있게 (hydmap_merge_extra 허용 키 추가)
 ├── tools/bump-version.py      버전 한 번에 바꾸기 · 배포 전 확인
+├── tools/sync-manual.py       manual.md → manual.html 예비 사본 복사 (--check로 확인)
 ├── manual.html / manual.md    사용설명서
 ├── CHANGELOG.md
 └── README.md

@@ -1,5 +1,5 @@
 /* 119hyd-Map2 · js/detail-loc.js — 상세위치 (정보카드에서 보고 고치기) */
-AppFiles.reg('js/detail-loc.js','v3.18.0'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
+AppFiles.reg('js/detail-loc.js','v3.18.1'); // 파일 버전 표시 (tools/bump-version.py가 관리 — 손으로 고치지 않음)
 
 /* ══════════ 상세위치 (v3.18.0) ══════════
    공문 서식 '상세위치(00인근)'에 적는 말. 가게 이름은 자주 바뀌어 현장에서 못 찾게 되므로,
