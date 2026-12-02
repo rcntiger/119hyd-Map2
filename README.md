@@ -117,6 +117,8 @@ common의 기존 `config.js`(ConfigUtil)·`kakao.js`(KakaoUtil)는 이 앱에서
 │   ├── mobile.js          모바일 지도/목록 전환
 │   └── init.js            시작 (DOMContentLoaded) · 키보드
 ├── sql/hydmap_v317.sql        v3.17 DB 보강 (extra 서버 합치기 · 일반 사용자 권한 좁히기)
+├── sql/hydmap_v317b.sql       v3.17.2 이력 수정 정책(관리자) · 쓰지 않는 권한 회수 · 떨어진 이력 미리보기
+├── sql/hydmap_v317b_relink.sql  떨어진 변경 이력을 새 소화전에 다시 연결 (백업 표 포함)
 ├── tools/bump-version.py      버전 한 번에 바꾸기 · 배포 전 확인
 ├── manual.html / manual.md    사용설명서
 ├── CHANGELOG.md
